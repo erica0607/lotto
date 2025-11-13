@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>樂透號碼選擇器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS 樣式 --- */
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Noto Sans TC', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* 改為向上對齊 */
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 0; /* 增加上下 padding */
+            box-sizing: border-box;
+        }
+
+        .lotto-container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 600px; /* 稍微加寬以容納統計資料 */
+        }
+
+        h1 {
+            color: #1c1e21;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #606770;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        #generate-btn {
+            background: linear-gradient(45deg, #007bff, #0056b3);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+            margin-bottom: 30px; /* 與下方內容增加間距 */
+        }
+
+        #generate-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(0, 123, 255, 0.4);
+        }
+
+        .lotto-numbers-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            min-height: 75px; /* 確保有固定高度 */
+        }
+
+        .number-ball {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #ffc107, #ff9800);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            animation: pop-in 0.5s ease-out forwards;
+            opacity: 0;
+        }
+        
+        .number-ball:nth-child(1) { animation-delay: 0.1s; }
+        .number-ball:nth-child(2) { animation-delay: 0.2s; }
+        .number-ball:nth-child(3) { animation-delay: 0.3s; }
+        .number-ball:nth-child(4) { animation-delay: 0.4s; }
+        .number-ball:nth-child(5) { animation-delay: 0.5s; }
+        .number-ball:nth-child(6) { animation-delay: 0.6s; }
+
+        @keyframes pop-in {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* --- 新增跑馬燈樣式 --- */
+        .marquee-container {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            overflow: hidden; /* 關鍵：隱藏超出範圍的文字 */
+            white-space: nowrap; /* 讓內部文字不換行 */
+            box-sizing: border-box;
+            border: 1px solid #dee2e6;
+        }
+
+        .marquee-content {
+            display: inline-block;
+            padding: 10px 0;
+            padding-left: 100%; /* 從容器右邊界外開始 */
+            /* animation: marquee-scroll 15s linear infinite; <-- 移除這一行 */
+            
+            /* --- ↓↓↓ 新增/修改的 CSS 屬性 ↓↓↓ --- */
+            animation-name: marquee-scroll;
+            animation-duration: 15s; /* 預設動畫時間 */
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            animation-play-state: running; /* 預設為播放 */
+            /* --- ↑↑↑ 新增/修改的 CSS 屬性 ↑↑↑ --- */
+
+            font-size: 16px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .marquee-content .number {
+            font-weight: bold;
+            color: #dc3545;
+            margin: 0 4px;
+        }
+
+        /* 新增：跑馬燈標籤樣式 */
+        .marquee-content .marquee-label {
+            font-weight: bold;
+            color: #007bff; /* 使用主題藍色 */
+            margin-left: 15px; /* 與前一組號碼的間距 */
+        }
+
+        .marquee-container:hover .marquee-content {
+            animation-play-state: paused; /* 滑鼠移上去時暫停 */
+        }
+
+        @keyframes marquee-scroll {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+
+
+        /* --- 分頁樣式 --- */
+        .tabs-container {
+            margin-top: 30px; /* 與跑馬燈間距 */
+            border-top: 1px solid #e9ecef;
+            padding-top: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .tab-link {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background-color: transparent;
+            font-size: 18px;
+            color: #6c757d;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-link.active {
+            color: #007bff;
+            border-bottom-color: #007bff;
+        }
+
+        .tab-content {
+            display: none; /* 預設隱藏所有內容 */
+            animation: fade-in 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block; /* 只顯示 active 的內容 */
+        }
+        
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* --- 歷史紀錄 & 統計樣式 --- */
+        #history-list {
+            list-style-type: none;
+            padding: 0;
+            margin: 0;
+            max-height: 250px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        #history-list li {
+            background-color: #f8f9fa;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: #495057;
+            font-family: monospace;
+            letter-spacing: 2px;
+        }
+
+        #stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            gap: 10px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 5px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background-color: #f1f1f1;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .stat-number {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-count {
+            background-color: #6c757d;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .stat-item[data-count="1"] .stat-count { background-color: #28a745; }
+        .stat-item[data-count="2"] .stat-count { background-color: #17a2b8; }
+        .stat-item[data-count="3"] .stat-count { background-color: #ffc107; color: #333; }
+        .stat-item[data-count="4"] .stat-count,
+        .stat-item[data-count="5"] .stat-count { background-color: #dc3545; }
+
+
+        /* --- ↓↓↓ 新增：響應式設計 (手機版) ↓↓↓ --- */
+        @media (max-width: 640px) {
+            body {
+                padding: 20px 0; /* 減少頁面上下邊距 */
+            }
+
+            .lotto-container {
+                padding: 20px; /* 減少卡片內部邊距 */
+                width: 95%; /* 讓卡片更貼近邊緣 */
+            }
+
+            h1 {
+                font-size: 1.8rem; /* 縮小標題 */
+            }
+
+            p {
+                font-size: 15px; /* 縮小副標題 */
+                margin-bottom: 20px;
+            }
+
+            #generate-btn {
+                padding: 12px 24px;
+                font-size: 16px;
+            }
+
+            .lotto-numbers-container {
+                max-width: 300px;
+                margin-left: auto; /* 讓這個變窄的容器本身保持置中 */
+                margin-right: auto; /* 讓這個變窄的容器本身保持置中 */
+            }
+
+            .number-ball {
+
+                gap: 10px; /* 縮小球之間的間距 */
+            }
+
+            .marquee-content {
+                font-size: 14px; /* 縮小跑馬燈字體 */
+                padding-top: 12px;
+                padding-bottom: 12px;
+            }
+
+            .tab-link {
+                font-size: 16px; /* 縮小分頁標籤 */
+                padding: 10px 15px;
+            }
+
+            /* 這是您圈起來的統計區塊的優化 */
+            #stats-grid {
+                /* 讓每一格的最小寬度變小，這樣手機才能塞入更多行 */
+                grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+                gap: 8px; /* 縮小格子間距 */
+            }
+
+            .stat-item {
+                font-size: 12px; /* 縮小格子內的字 */
+                padding: 6px;
+                gap: 5px;
+            }
+
+            .stat-count {
+                width: 20px; /* 縮小統計圓圈 */
+                height: 20px;
+                font-size: 11px;
+            }
+
+            #history-list li {
+                font-size: 14px; /* 縮小歷史紀錄的字 */
+                padding: 10px 12px;
+                letter-spacing: 1px;
+            }
+        }
+        /* --- ↑↑↑ 響應式設計結束 ↑↑↑ --- */
+
+    </style>
+</head>
+<body>
+    <div class="lotto-container">
+        <!-- 新增的跑馬燈區塊 -->
+        <div class="marquee-container">
+            <div id="marquee-content" class="marquee-content">
+                <span>點擊按鈕來產生您的第一組幸運號碼！</span>
+            </div>
+        </div>
+
+        <h1>樂透號碼產生器</h1>
+        <p>點擊按鈕，為您選出 6 個幸運號碼！</p>
+        <button id="generate-btn">產生幸運號碼</button>
+        <div id="lotto-numbers" class="lotto-numbers-container">
+            <!-- 產生的號碼會顯示在這裡 -->
+        </div>
+
+
+        <!-- 分頁區塊 -->
+        <div class="tabs-container">
+            <div class="tabs">
+                <button class="tab-link active" data-tab="history">歷史紀錄</button>
+                <button class="tab-link" data-tab="stats">號碼統計</button>
+            </div>
+
+            <div id="history" class="tab-content active">
+                <ul id="history-list">
+                    <!-- 歷史紀錄會透過 JavaScript 動態顯示在這裡 -->
+                </ul>
+            </div>
+
+            <div id="stats" class="tab-content">
+                <div id="stats-grid">
+                    <!-- 統計數據會透過 JavaScript 動態顯示在這裡 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // 1. 找到 HTML 中的重要元素
+        const generateBtn = document.getElementById('generate-btn');
+        const numbersContainer = document.getElementById('lotto-numbers');
+        const historyList = document.getElementById('history-list');
+        const statsGrid = document.getElementById('stats-grid');
+        const tabs = document.querySelectorAll('.tab-link');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const marqueeContent = document.getElementById('marquee-content'); // 新增：找到跑馬燈內容元素
+
+        let history = []; // 建立一個空陣列來存放歷史紀錄
+
+        // --- 頁面初始化 ---
+        renderHistoryList(); // 初始渲染一次，避免畫面空白
+        calculateAndRenderStats(); // 初始渲染統計
+        updateMarquee(); // 新增：初始渲染跑馬燈
+
+        // --- 事件監聽 ---
+        generateBtn.addEventListener('click', generateLottoNumbers);
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 移除所有 tab 的 active 狀態
+                tabs.forEach(item => item.classList.remove('active'));
+                tabContents.forEach(item => item.classList.remove('active'));
+
+                // 為被點擊的 tab 加上 active 狀態
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+
+        // --- 主要功能函式 ---
+        function generateLottoNumbers() {
+            numbersContainer.innerHTML = '';
+            const numbers = new Set();
+            while (numbers.size < 6) {
+                const randomNumber = Math.floor(Math.random() * 49) + 1;
+                numbers.add(randomNumber);
+            }
+
+            const sortedNumbers = Array.from(numbers).sort((a, b) => a - b);
+            
+            sortedNumbers.forEach(num => {
+                const numberBall = document.createElement('div');
+                numberBall.classList.add('number-ball'); 
+                numberBall.textContent = String(num).padStart(2, '0');
+                numbersContainer.appendChild(numberBall);
+            });
+            
+            // updateMarquee(sortedNumbers); // 移除：舊的更新跑馬燈
+            updateHistory(sortedNumbers);
+        }
+
+        // 修改：定義「更新跑馬燈」的函式，改為讀取 history 陣列
+        function updateMarquee() {
+            if (history.length === 0) {
+                marqueeContent.innerHTML = `<span>點擊按鈕來產生您的第一組幸運號碼！</span>`;
+                // 停止動畫
+                /* --- ↓↓↓ 修改的 JavaScript ↓↓↓ --- */
+                marqueeContent.style.animationName = 'none'; // 透過移除動畫名稱來停止
+                /* --- ↑↑↑ 修改的 JavaScript ↑↑↑ --- */
+                return;
+            }
+
+            const labels = ["最新一組", "最新二組", "最新三組", "最新四組", "最新五組"];
+            let allMarqueeHtml = [];
+
+            // 1. 計算我們實際顯示了多少組
+            const groupsDisplayed = Math.min(history.length, 5);
+
+            // 迴圈遍歷最新的5筆 (或 history 中所有) 紀錄
+            for (let i = 0; i < groupsDisplayed; i++) {
+                const numberSet = history[i]; // 從 history 取得號碼
+                const formattedNumbers = numberSet
+                    .map(num => `<span class="number">${String(num).padStart(2, '0')}</span>`)
+                    .join(' ');
+                
+                // 組合標籤和號碼
+                allMarqueeHtml.push(
+                    `<span class="marquee-label">${labels[i]}：</span> ${formattedNumbers} &nbsp; &nbsp;`
+                );
+            }
+            
+            // 將所有號碼組合成一個長字串，並重複10次以確保無縫輪播
+            const singleBlockHtml = allMarqueeHtml.join(' ');
+            const marqueeHtml = singleBlockHtml.repeat(10);
+            marqueeContent.innerHTML = marqueeHtml;
+
+            // --- 速度修正的關鍵程式碼 ---
+
+            // 2. 基礎速度：設定「每一組號碼」跑完一輪的平均時間
+            // ★★★★★ 您可以在這裡調整基本速度 ★★★★★
+            const baseDurationPerGroup = 20; // 單位：秒 (您可以改成 20s 讓它變慢, 10s 讓它變快)
+            
+            // 3. 總時間 = 基礎時間 * 顯示的_組數
+            const newDuration = (groupsDisplayed || 1) * baseDurationPerGroup;
+
+            /* --- ↓↓↓ 修改的 JavaScript ↓↓↓ --- */
+            // 4. 將新的動畫時間應用到 CSS
+            
+            // 確保動畫名稱是正確的 (如果之前是 'none' 的話)
+            marqueeContent.style.animationName = 'marquee-scroll';
+            
+            // 我們只更新動畫時間，這樣 CSS 的 :hover 才能正常運作
+            marqueeContent.style.animationDuration = `${newDuration}s`;
+            
+            // 移除舊的重置方法
+            // marqueeContent.style.animation = 'none'; 
+            // void marqueeContent.offsetWidth; 
+            // marqueeContent.style.animation = `marquee-scroll ${newDuration}s linear infinite`;
+            /* --- ↑↑↑ 修改的 JavaScript ↑↑↑ --- */
+        }
+
+        function updateHistory(newNumbers) {
+            history.unshift(newNumbers);
+            if (history.length > 10) {
+                history.pop();
+            }
+            renderHistoryList();
+            calculateAndRenderStats(); // 更新紀錄後，也要同步更新統計
+            updateMarquee(); // 新增：在這裡更新跑馬燈
+        }
+
+        function renderHistoryList() {
+            historyList.innerHTML = '';
+            if (history.length === 0) {
+                historyList.innerHTML = '<li>尚無歷史紀錄</li>';
+                return;
+            }
+            history.forEach(numberSet => {
+                const listItem = document.createElement('li');
+                const formattedNumbers = numberSet
+                    .map(num => String(num).padStart(2, '0'))
+                    .join(', ');
+                listItem.textContent = formattedNumbers;
+                historyList.appendChild(listItem);
+            });
+        }
+
+        /* --- ↓↓↓ 這整個函式都更新了 ↓↓↓ --- */
+        function calculateAndRenderStats() {
+            statsGrid.innerHTML = '';
+            const frequencyMap = new Map();
+
+            // 1. 計算頻率
+            history.forEach(numberSet => {
+                numberSet.forEach(num => {
+                    frequencyMap.set(num, (frequencyMap.get(num) || 0) + 1);
+                });
+            });
+
+            // 2. 建立一個包含所有號碼和次數的陣列
+            const statsArray = [];
+            for (let i = 1; i <= 49; i++) {
+                const count = frequencyMap.get(i) || 0;
+                statsArray.push({ number: i, count: count });
+            }
+
+            // 3. 排序陣列：以次數 (count) 降冪排序，如果次數相同，再以號碼 (number) 升冪排序
+            statsArray.sort((a, b) => {
+                if (a.count !== b.count) {
+                    return b.count - a.count; // 降冪排序 (b - a)
+                } else {
+                    return a.number - b.number; // 升冪排序 (a - b)
+                }
+            });
+
+            // 4. 渲染排序後的統計結果
+            statsArray.forEach(item => {
+                const count = item.count;
+                const num = item.number;
+
+                const statItem = document.createElement('div');
+                statItem.className = 'stat-item';
+                statItem.dataset.count = count; // 用 data-* 屬性來控制樣式
+
+                const statNumber = document.createElement('span');
+                statNumber.className = 'stat-number';
+                statNumber.textContent = String(num).padStart(2, '0');
+
+                const statCount = document.createElement('span');
+                statCount.className = 'stat-count';
+                statCount.textContent = count;
+                
+                statItem.appendChild(statNumber);
+                statItem.appendChild(statCount);
+                statsGrid.appendChild(statItem);
+            });
+        }
+        /* --- ↑↑↑ 這整個函式都更新了 ↑↑↑ --- */
+    </script>
+
+</body>
+</html>
+
